@@ -1,0 +1,480 @@
+﻿<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>タイムバンク - シェアオフィス</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#4f46e5">
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+        body { background-color: #f8f9fa; display: flex; justify-content: center; min-height: 100vh; margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Hiragino Sans", "Noto Sans JP", sans-serif; overscroll-behavior-y: none; -webkit-font-smoothing: antialiased; }
+        #root { width: 100%; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        .animate-slide-up { animation: slideUp 0.3s ease-out; }
+        @keyframes ping { 75%, to { transform: scale(2); opacity: 0; } }
+        .animate-ping { animation: ping 1s cubic-bezier(0,0,.2,1) infinite; }
+    </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+    const { useState, useEffect } = React;
+    const IconBase = ({ children, size = 24, className = "", ...props }) => (
+        <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>{children}</svg>
+    );
+    const Home = (p) => <IconBase {...p}><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></IconBase>;
+    const Search = (p) => <IconBase {...p}><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></IconBase>;
+    const Plus = (p) => <IconBase {...p}><path d="M5 12h14"/><path d="M12 5v14"/></IconBase>;
+    const Clock = (p) => <IconBase {...p}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></IconBase>;
+    const User = (p) => <IconBase {...p}><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></IconBase>;
+    const Bell = (p) => <IconBase {...p}><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></IconBase>;
+    const ArrowRight = (p) => <IconBase {...p}><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></IconBase>;
+    const MapPin = (p) => <IconBase {...p}><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></IconBase>;
+    const Star = (p) => <IconBase {...p}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></IconBase>;
+    const Calendar = (p) => <IconBase {...p}><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></IconBase>;
+    const CheckCircle = (p) => <IconBase {...p}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></IconBase>;
+    const Briefcase = (p) => <IconBase {...p}><rect width="20" height="14" x="2" y="7" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></IconBase>;
+    const Zap = (p) => <IconBase {...p}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></IconBase>;
+    const ShieldCheck = (p) => <IconBase {...p}><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></IconBase>;
+    const QrCode = (p) => <IconBase {...p}><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/></IconBase>;
+    const X = (p) => <IconBase {...p}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></IconBase>;
+    const History = (p) => <IconBase {...p}><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></IconBase>;
+    const Gift = (p) => <IconBase {...p}><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></IconBase>;
+    const Filter = (p) => <IconBase {...p}><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></IconBase>;
+    const FileText = (p) => <IconBase {...p}><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></IconBase>;
+    const Coffee = (p) => <IconBase {...p}><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" x2="6" y1="2" y2="4"/></IconBase>;
+    const TrendingUp = (p) => <IconBase {...p}><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></IconBase>;
+    const TrendingDown = (p) => <IconBase {...p}><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></IconBase>;
+    const Settings = (p) => <IconBase {...p}><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></IconBase>;
+    const LogOut = (p) => <IconBase {...p}><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></IconBase>;
+    const NavButton = ({ icon: Icon, label, active, onClick, isMain }) => (
+        <button onClick={onClick} className={`flex flex-col items-center justify-center w-14 h-14 transition duration-200 ${active ? 'text-indigo-600' : 'text-gray-400'} ${isMain ? '-mt-8' : ''}`}>
+            <div className={`flex items-center justify-center rounded-2xl transition-all duration-300 relative ${isMain ? 'w-14 h-14 bg-indigo-600 shadow-lg text-white border-4 border-gray-50' : 'w-8 h-8'} ${active && !isMain ? 'bg-indigo-50 text-indigo-600' : ''}`}>
+                <Icon size={isMain ? 24 : 20} strokeWidth={2.5} />
+            </div>
+            <span className={`text-[10px] font-bold mt-1 ${isMain ? 'text-indigo-600' : ''}`}>{label}</span>
+        </button>
+    );
+
+    const Badge = ({ level }) => (
+        <span className={`rounded-full text-[10px] px-2 py-0.5 font-bold ${
+            level === 3 ? 'bg-amber-100 text-amber-700 border border-amber-200' :
+            level === 2 ? 'bg-blue-100 text-blue-600' :
+            'bg-gray-100 text-gray-600'
+        }`}>Lv.{level}</span>
+    );
+
+    const MenuRow = ({ icon: Icon, label, value, badge, onClick }) => (
+        <button onClick={onClick} className="w-full bg-white p-4 flex items-center justify-between rounded-xl border border-gray-100 hover:bg-gray-50 transition">
+            <div className="flex items-center gap-3">
+                <div className="p-2 bg-gray-50 rounded-lg text-gray-500"><Icon size={16} /></div>
+                <span className="text-sm font-bold text-gray-700">{label}</span>
+            </div>
+            <div className="flex items-center gap-2">
+                {badge && <span className="text-[10px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded font-bold">{badge}</span>}
+                {value && <span className="text-xs text-gray-400">{value}</span>}
+                <ArrowRight size={14} className="text-gray-300" />
+            </div>
+        </button>
+    );
+
+    // Mock Data
+    const MEMBER = {
+        name: "佐藤 里奈", role: "デザイナー", level: 3,
+        nextLevelProgress: 70, hoursToNextLevel: 8,
+        avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Sato",
+        balance: 18.5,
+        skills: ["UI/UXデザイン", "Branding", "資料作成"],
+        joinDate: "2025年3月"
+    };
+
+    const TASKS = [
+        { id: 1, type: "design", title: "名刺デザインのレビュー", requester: "田中さん", requesterRole: "営業", requesterLevel: 2, requesterAvatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Tanaka", subInfo: "30分程度", desc: "新しく作った名刺のデザインを見てほしいです。", time: "今日 15:00-15:30", location: "3F ラウンジ", reward: 1.0, tags: ["デザイン", "カンタン"], status: "open" },
+        { id: 2, type: "tech", title: "HPのWordPressプラグイン設定", requester: "山本さん", requesterRole: "ライター", requesterLevel: 1, requesterAvatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Yamamoto", desc: "お問い合わせフォームのプラグインがうまく動きません。", time: "明日 13:00-14:00", location: "2F デスクエリアB", reward: 2.0, tags: ["WordPress", "お急ぎ"], status: "open" },
+        { id: 3, type: "admin", title: "企画書の英文校正", requester: "中村さん", requesterRole: "代表取締役", requesterLevel: 3, requesterAvatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Nakamura", desc: "海外クライアント向け企画書の英語チェックをお願いします。", time: "今週中", location: "リモート可", reward: 5.0, tags: ["英語", "高ポイント"], status: "open" },
+        { id: 4, type: "meeting", title: "ミーティングノート作成代行", requester: "鈴木さん", requesterRole: "エンジニア", requesterLevel: 2, requesterAvatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Suzuki", desc: "週次MTGのノート取りをお願いします。", time: "木曜 14:00-15:00", location: "3F 会議室C", reward: 1.5, tags: ["カンタン", "ランチ付"], status: "open" }
+    ];
+
+    const LEDGER = [
+        { id: 101, title: "名刺デザインレビュー", date: "今日 15:30", amount: "+1.0", type: "earn", category: "デザイン" },
+        { id: 102, title: "プリンター設定ヘルプ", date: "今日 11:00", amount: "-0.5", type: "spend", category: "その他" },
+        { id: 103, title: "企画書校正代行", date: "昨日", amount: "+5.0", type: "earn", category: "英文" },
+        { id: 104, title: "コワーキングコーヒー", date: "6月12日", amount: "-2.0", type: "spend", category: "特典" },
+        { id: 105, title: "MTGノート作成", date: "6月11日", amount: "+1.5", type: "earn", category: "サポート" },
+        { id: 106, title: "ランチ会", date: "6月10日", amount: "-3.0", type: "spend", category: "特典" },
+        { id: 107, title: "ランディングページ制作", date: "6月8日", amount: "+8.0", type: "earn", category: "デザイン" }
+    ];
+
+    const NOTIFICATIONS = [
+        { id: 1, type: "task", title: "依頼がマッチングしました", desc: "[山本さん]があなたの申し出を承認しました。", time: "10:30", read: false },
+        { id: 2, type: "wallet", title: "ポイントを受け取りました", desc: "名刺デザインレビューで+1.0TC", time: "15:35", read: false },
+        { id: 3, type: "system", title: "今月のタイムバンク実績", desc: "今月の累計は+8.5TCです。", time: "昨日", read: true },
+        { id: 4, type: "community", title: "新しいメンバー参加", desc: "[木村さん]が参加しました。", time: "昨日", read: true }
+    ];
+
+    const REWARDS = [
+        { id: 1, title: "スペシャルティコーヒー無料", cost: 1.0, merchant: "ラウンジカフェ", icon: <Coffee size={24} />, stock: 20 },
+        { id: 2, title: "会議室1時間無料", cost: 3.0, merchant: "3F 会議室A", icon: <Briefcase size={24} />, stock: 5 },
+        { id: 3, title: "ランチおごり！", cost: 5.0, merchant: "オフィス周辺", icon: <Gift size={24} />, stock: 10 },
+        { id: 4, title: "デザイン1時間相談", cost: 4.0, merchant: "デザインチーム", icon: <Star size={24} />, stock: 3 },
+        { id: 5, title: "コワーキングデスク1日", cost: 8.0, merchant: "プレミアムデスク", icon: <MapPin size={24} />, stock: 2 }
+    ];
+
+    const MY_TASKS = [
+        { id: 101, title: "MTGノート作成代行", requester: "鈴木さん", time: "木曜 14:00", reward: 1.5, status: "ongoing" },
+        { id: 102, title: "名刺デザインレビュー", requester: "田中さん", status: "completed" }
+    ];
+    function TasksView({ onTaskClick }) {
+        const [filter, setFilter] = useState("all");
+        const filtered = filter === "all" ? TASKS : TASKS.filter(t => t.type === filter);
+        const cats = [{key:"all",label:"すべて"},{key:"design",label:"デザイン"},{key:"tech",label:"技術"},{key:"admin",label:"事務"},{key:"meeting",label:"MTG"}];
+        return (
+            <div className="px-6 py-6 pb-24 animate-fade-in">
+                <div className="mb-6">
+                    <h2 className="text-xl font-bold text-gray-900">助け合いボード</h2>
+                    <p className="text-sm text-gray-500 mt-1">スキルを提供して時間ポイントをゲット</p>
+                </div>
+                <div className="flex gap-2 overflow-x-auto pb-3 scrollbar-hide -mx-6 px-6 mb-4">
+                    {cats.map(c => (
+                        <button key={c.key} onClick={() => setFilter(c.key)}
+                            className={`shrink-0 px-4 py-2 text-xs font-bold rounded-full border transition ${filter === c.key ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-gray-600 border-gray-200'}`}>{c.label}</button>
+                    ))}
+                </div>
+                <div className="space-y-3">
+                    {filtered.map(task => (
+                        <div key={task.id} className="bg-white rounded-xl border border-gray-100 p-4 hover:shadow-sm transition cursor-pointer" onClick={() => onTaskClick(task)}>
+                            <div className="flex items-start gap-3 mb-3">
+                                <img src={task.requesterAvatar} className="w-10 h-10 rounded-full bg-gray-100 shrink-0" />
+                                <div className="flex-1 min-w-0">
+                                    <h3 className="text-sm font-bold text-gray-800">{task.title}</h3>
+                                    <div className="flex items-center gap-2 mt-1">
+                                        <span className="text-xs text-gray-500">{task.requester}</span>
+                                        <Badge level={task.requesterLevel} />
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="flex flex-wrap gap-1.5 mb-3">
+                                {task.tags.map(t => <span key={t} className="text-[10px] bg-gray-50 text-gray-500 px-2 py-0.5 rounded-full border border-gray-100">{t}</span>)}
+                            </div>
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-3 text-xs text-gray-400">
+                                    <span className="flex items-center gap-1"><Clock size={12} />{task.time}</span>
+                                    <span className="flex items-center gap-1"><MapPin size={12} />{task.location}</span>
+                                </div>
+                                <span className="text-sm font-bold text-indigo-600">{task.reward} TC</span>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        );
+    }
+
+    function LedgerView() {
+        const totalEarn = LEDGER.filter(l => l.type === "earn").reduce((s, l) => s + parseFloat(l.amount), 0);
+        const totalSpend = LEDGER.filter(l => l.type === "spend").reduce((s, l) => s + parseFloat(l.amount), 0);
+        return (
+            <div className="px-6 py-6 pb-24 animate-fade-in">
+                <div className="mb-6"><h2 className="text-xl font-bold text-gray-900">取引履歴</h2></div>
+                <div className="bg-indigo-600 rounded-2xl p-5 text-white mb-6 shadow-lg shadow-indigo-200">
+                    <div className="text-xs opacity-80 mb-1">現在の残高</div>
+                    <div className="flex items-baseline gap-1 mb-4">
+                        <span className="text-4xl font-bold">{MEMBER.balance}</span>
+                        <span className="text-sm font-medium opacity-80">TC</span>
+                    </div>
+                    <div className="flex gap-6">
+                        <div><div className="text-[10px] opacity-70">今月の収入</div><div className="text-lg font-bold text-green-300">+{totalEarn} TC</div></div>
+                        <div><div className="text-[10px] opacity-70">今月の支出</div><div className="text-lg font-bold text-red-300">-{totalSpend} TC</div></div>
+                    </div>
+                </div>
+                <div className="space-y-1">
+                    {LEDGER.map(item => (
+                        <div key={item.id} className="flex items-center justify-between p-3 hover:bg-gray-50 rounded-lg transition">
+                            <div className="flex items-center gap-3">
+                                <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${item.type === 'earn' ? 'bg-green-50 text-green-600' : 'bg-gray-100 text-gray-500'}`}>
+                                    {item.type === 'earn' ? <TrendingUp size={16} /> : <TrendingDown size={16} />}
+                                </div>
+                                <div><h4 className="text-sm font-bold text-gray-800">{item.title}</h4><p className="text-xs text-gray-400">{item.date}</p></div>
+                            </div>
+                            <span className={`text-sm font-bold ${item.type === 'earn' ? 'text-green-600' : 'text-gray-700'}`}>{item.amount}</span>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        );
+    }
+    function HomeView({ onShowTasks, onShowLedger, onPostTask, onScan }) {
+        const [g, setG] = useState("こんにちは");
+        useEffect(() => { const h = new Date().getHours(); if(h<6) setG("こんばんは"); else if(h<12) setG("おはようございます"); else if(h<18) setG("こんにちは"); else setG("こんばんは"); }, []);
+        return (
+            <div className="px-6 py-6 pb-24 space-y-6 animate-fade-in">
+                <div className="flex items-center justify-between">
+                    <div><p className="text-sm text-gray-500">{g}</p><h2 className="text-xl font-bold text-gray-900">{MEMBER.name}さん</h2></div>
+                    <img src={MEMBER.avatar} className="w-12 h-12 rounded-full border-2 border-gray-100" />
+                </div>
+                <div className="bg-gradient-to-br from-indigo-600 to-indigo-700 rounded-2xl p-5 text-white shadow-lg shadow-indigo-200 relative overflow-hidden cursor-pointer" onClick={onShowLedger}>
+                    <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -mr-16 -mt-16"></div>
+                    <div className="relative z-10">
+                        <div className="flex items-center gap-2 mb-1"><Clock size={14} /><span className="text-xs font-medium opacity-80">時間ポイント残高</span></div>
+                        <div className="flex items-baseline gap-1 my-2"><span className="text-4xl font-bold">{MEMBER.balance}</span><span className="text-sm font-medium opacity-80">TC</span></div>
+                        <div className="flex items-center gap-2 mt-3">
+                            <div className="flex-1 h-1.5 bg-white/20 rounded-full overflow-hidden"><div className="h-full bg-white/60 rounded-full" style={{width:MEMBER.nextLevelProgress+"%"}}></div></div>
+                            <span className="text-xs opacity-80">Lv.{MEMBER.level} → Lv.{MEMBER.level+1}</span>
+                        </div>
+                    </div>
+                </div>
+                <div className="grid grid-cols-4 gap-3">
+                    {[{icon:Search,label:"依頼を探す",color:"bg-blue-50 text-blue-600",onClick:onShowTasks},{icon:Plus,label:"依頼する",color:"bg-emerald-50 text-emerald-600",onClick:onPostTask},{icon:QrCode,label:"スキャン",color:"bg-purple-50 text-purple-600",onClick:onScan},{icon:History,label:"履歴",color:"bg-amber-50 text-amber-600",onClick:onShowLedger}].map((item,i) => (
+                        <button key={i} onClick={item.onClick} className="flex flex-col items-center gap-2 p-3 bg-white rounded-xl border border-gray-100 hover:shadow-sm transition">
+                            <div className={"w-10 h-10 rounded-xl flex items-center justify-center "+item.color}>{item.icon({size:20})}</div>
+                            <span className="text-[10px] font-bold text-gray-600">{item.label}</span>
+                        </button>
+                    ))}
+                </div>
+                <div>
+                    <h3 className="text-base font-bold text-gray-800 mb-3">現在のやりとり</h3>
+                    <div className="space-y-3">
+                        {MY_TASKS.filter(t => t.status === "ongoing").length > 0 ? MY_TASKS.filter(t => t.status === "ongoing").map(task => (
+                            <div key={task.id} className="bg-white rounded-xl border border-gray-100 p-4">
+                                <div className="flex items-start justify-between">
+                                    <div>
+                                        <div className="flex items-center gap-2 mb-1"><div className="w-6 h-6 bg-indigo-100 rounded-full flex items-center justify-center"><div className="w-2 h-2 bg-indigo-600 rounded-full animate-ping"></div></div><span className="text-[10px] font-bold text-indigo-600">進行中</span></div>
+                                        <h4 className="text-sm font-bold text-gray-800">{task.title}</h4>
+                                        <p className="text-xs text-gray-400 mt-1">{task.requester} · {task.time}</p>
+                                    </div>
+                                    <span className="text-sm font-bold text-indigo-600">+{task.reward}TC</span>
+                                </div>
+                            </div>
+                        )) : (
+                            <div className="bg-gray-50 rounded-xl p-6 text-center"><p className="text-sm text-gray-400">現在アクティブなやりとりはありません</p></div>
+                        )}
+                    </div>
+                </div>
+                <div>
+                    <h3 className="text-base font-bold text-gray-800 mb-3">人気の提供スキル</h3>
+                    <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
+                        {[{icon:<FileText size={20}/>,label:"資料作成",count:12},{icon:<Zap size={20}/>,label:"テックサポート",count:8},{icon:<Star size={20}/>,label:"デザイン",count:15},{icon:<Coffee size={20}/>,label:"ランチ会",count:6}].map((skill,i) => (
+                            <div key={i} className="shrink-0 w-28 bg-white rounded-xl border border-gray-100 p-3 text-center">
+                                <div className="w-9 h-9 bg-indigo-50 text-indigo-600 rounded-lg flex items-center justify-center mx-auto mb-2">{skill.icon}</div>
+                                <h4 className="text-xs font-bold text-gray-800">{skill.label}</h4>
+                                <p className="text-[10px] text-gray-400 mt-1">{skill.count}件</p>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </div>
+        );
+    }
+    function RewardsView({ onRedeem }) {
+        return (
+            <div className="px-6 py-6 pb-24 animate-fade-in">
+                <div className="mb-6"><h2 className="text-xl font-bold text-gray-900">ポイントで交換</h2><p className="text-sm text-gray-500 mt-1">貯めたTCで特典と交換</p></div>
+                <div className="bg-gradient-to-r from-amber-400 to-orange-500 rounded-2xl p-5 text-white mb-6 shadow-lg">
+                    <div className="flex items-center justify-between">
+                        <div><div className="text-xs opacity-80 mb-1">交換可能ポイント</div><div className="text-2xl font-bold">{MEMBER.balance} TC</div></div>
+                        <Gift size={40} className="opacity-50" />
+                    </div>
+                </div>
+                <div className="space-y-3">
+                    {REWARDS.map(item => (
+                        <div key={item.id} onClick={() => onRedeem(item)} className="bg-white rounded-xl border border-gray-100 p-4 flex items-center gap-4 cursor-pointer hover:shadow-sm transition">
+                            <div className="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center shrink-0">{item.icon}</div>
+                            <div className="flex-1 min-w-0"><h4 className="text-sm font-bold text-gray-800">{item.title}</h4><p className="text-xs text-gray-400">{item.merchant}</p></div>
+                            <div className="text-right">
+                                <span className="text-base font-bold text-indigo-600">{item.cost}</span><span className="text-xs text-gray-400"> TC</span>
+                                <div className={`text-[10px] ${item.stock > 0 ? 'text-green-600' : 'text-red-400'}`}>{item.stock > 0 ? "残り"+item.stock : "在庫切れ"}</div>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        );
+    }
+
+    function ProfileView({ onShowNotifications }) {
+        return (
+            <div className="px-6 py-6 pb-24 animate-fade-in">
+                <div className="text-center mb-8">
+                    <img src={MEMBER.avatar} className="w-20 h-20 rounded-full mx-auto mb-3 border-2 border-gray-100" />
+                    <h2 className="text-xl font-bold text-gray-900">{MEMBER.name}</h2>
+                    <p className="text-sm text-gray-500">{MEMBER.role}</p>
+                    <Badge level={MEMBER.level} />
+                    <p className="text-xs text-gray-400 mt-2">参加: {MEMBER.joinDate}</p>
+                </div>
+                <div className="flex gap-3 mb-6">
+                    <div className="flex-1 bg-white rounded-xl border border-gray-100 p-4 text-center"><p className="text-lg font-bold text-indigo-600">{MEMBER.balance}</p><p className="text-[10px] text-gray-400 mt-1">TC残高</p></div>
+                    <div className="flex-1 bg-white rounded-xl border border-gray-100 p-4 text-center"><p className="text-lg font-bold text-green-600">{MEMBER.level}</p><p className="text-[10px] text-gray-400 mt-1">レベル</p></div>
+                </div>
+                <div className="mb-6">
+                    <h3 className="text-sm font-bold text-gray-700 mb-3">スキルタグ</h3>
+                    <div className="flex flex-wrap gap-2">{MEMBER.skills.map(s => <span key={s} className="px-3 py-1.5 text-xs font-bold bg-indigo-50 text-indigo-600 rounded-full border border-indigo-100">{s}</span>)}</div>
+                </div>
+                <div className="space-y-2">
+                    <MenuRow icon={Bell} label="お知らせ" badge={NOTIFICATIONS.filter(n => !n.read).length+"件"} onClick={onShowNotifications} />
+                    <MenuRow icon={Settings} label="設定" />
+                    <MenuRow icon={FileText} label="利用規約" />
+                    <MenuRow icon={LogOut} label="ログアウト" />
+                </div>
+            </div>
+        );
+    }
+
+    function TaskDetailModal({ onClose, task }) {
+        if (!task) return null;
+        return (
+            <div className="bg-white rounded-t-2xl w-full max-h-[90%] overflow-y-auto p-0 shadow-2xl animate-slide-up flex flex-col">
+                <div className="bg-indigo-600 relative text-white p-6">
+                    <button onClick={onClose} className="absolute top-4 right-4 p-2 bg-white/20 hover:bg-white/30 rounded-full transition"><X size={16} /></button>
+                    <div className="mt-4"><span className="text-xs font-bold bg-white/20 px-2 py-0.5 rounded">{task.type}</span><h3 className="text-xl font-bold mt-2">{task.title}</h3></div>
+                </div>
+                <div className="p-6">
+                    <div className="flex items-center gap-3 mb-4"><img src={task.requesterAvatar} className="w-12 h-12 rounded-full" /><div><p className="font-bold text-gray-800">{task.requester}</p><p className="text-xs text-gray-500">{task.requesterRole}</p></div></div>
+                    <div className="space-y-3 mb-6">
+                        <div className="flex items-center gap-2 text-sm text-gray-600"><Clock size={16} className="text-gray-400" />{task.time}</div>
+                        <div className="flex items-center gap-2 text-sm text-gray-600"><MapPin size={16} className="text-gray-400" />{task.location}</div>
+                        <div className="flex items-center gap-2 text-sm"><span className="font-bold text-indigo-600">{task.reward} TC</span></div>
+                    </div>
+                    <p className="text-sm text-gray-600 leading-relaxed mb-6">{task.desc}</p>
+                    <div className="flex flex-wrap gap-1.5 mb-6">{task.tags.map(t => <span key={t} className="text-[10px] bg-gray-50 text-gray-500 px-2 py-0.5 rounded-full border border-gray-100">{t}</span>)}</div>
+                    <button onClick={() => { alert("申し出ました！"); onClose(); }} className="w-full py-3.5 bg-indigo-600 text-white font-bold rounded-xl shadow-lg hover:bg-indigo-700 transition">この依頼を引き受ける <ArrowRight size={18} className="inline ml-1" /></button>
+                </div>
+            </div>
+        );
+    }
+
+    function PostTaskModal({ onClose }) {
+        const [type, setType] = useState('request');
+        const [title, setTitle] = useState('');
+        return (
+            <div className="bg-white rounded-t-2xl w-full max-h-[90%] overflow-y-auto p-6 shadow-2xl animate-slide-up">
+                <div className="flex justify-between items-center mb-6"><h3 className="text-lg font-bold text-gray-900">新しい依頼</h3><button onClick={onClose} className="p-1 bg-gray-100 rounded-full hover:bg-gray-200"><X size={16} /></button></div>
+                <div className="flex p-1 bg-gray-100 rounded-xl mb-6">
+                    <button onClick={() => setType('request')} className={`flex-1 py-2.5 text-sm font-bold rounded-lg transition ${type === 'request' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500'}`}>お願いする</button>
+                    <button onClick={() => setType('offer')} className={`flex-1 py-2.5 text-sm font-bold rounded-lg transition ${type === 'offer' ? 'bg-white text-indigo-600 shadow-sm' : 'text-gray-500'}`}>提供する</button>
+                </div>
+                <div className="space-y-4">
+                    <div><label className="block text-xs font-bold text-gray-500 mb-1.5">タイトル *</label><input type="text" placeholder="例：名刺デザインのレビュー" value={title} onChange={e => setTitle(e.target.value)} className="w-full p-3 bg-gray-50 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200" /></div>
+                    <div><label className="block text-xs font-bold text-gray-500 mb-1.5">詳細</label><textarea placeholder="どんなことをお願いしたいですか？" rows={3} className="w-full p-3 bg-gray-50 rounded-xl border border-gray-200 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-indigo-200"></textarea></div>
+                    <div><label className="block text-xs font-bold text-gray-500 mb-1.5">報酬 (TC)</label><input type="number" placeholder="例：2.0" step="0.5" className="w-full p-3 bg-gray-50 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-200" /></div>
+                    <button onClick={() => { if(!title){alert("タイトルを入力してください");return;} alert("投稿しました！"); onClose(); }} className="w-full py-3.5 bg-gray-900 text-white font-bold rounded-xl hover:bg-gray-800 transition mt-2">確認して投稿</button>
+                </div>
+            </div>
+        );
+    }
+
+    function ScanModal({ onClose }) {
+        const [scanned, setScanned] = useState(false);
+        return (
+            <div className="bg-white rounded-t-2xl w-full p-6 shadow-2xl animate-slide-up text-center">
+                <div className="flex justify-between items-center mb-6"><h3 className="text-lg font-bold text-gray-900">QRコードスキャン</h3><button onClick={onClose} className="p-1 bg-gray-100 rounded-full hover:bg-gray-200"><X size={16} /></button></div>
+                {!scanned ? (
+                    <div onClick={() => setScanned(true)} className="w-48 h-48 bg-gray-100 rounded-2xl mx-auto mb-6 flex items-center justify-center border-2 border-dashed border-gray-300 relative overflow-hidden group cursor-pointer">
+                        <QrCode size={120} className="text-gray-800" />
+                        <div className="absolute inset-0 bg-white/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition"><span className="px-4 py-2 bg-indigo-600 text-white font-bold rounded-lg shadow-lg">タップしてスキャン</span></div>
+                    </div>
+                ) : (
+                    <div className="py-4">
+                        <CheckCircle size={48} className="text-green-500 mx-auto mb-3" />
+                        <h4 className="text-lg font-bold text-gray-900">チェックイン完了</h4>
+                        <p className="text-sm text-gray-500 mt-1">タイムバンクのやりとりが記録されました</p>
+                        <button onClick={onClose} className="mt-6 w-full py-3 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 shadow-lg">完了</button>
+                    </div>
+                )}
+            </div>
+        );
+    }
+
+    function RedeemModal({ onClose, item }) {
+        if (!item) return null;
+        return (
+            <div className="bg-white rounded-t-2xl w-full p-6 shadow-2xl animate-slide-up">
+                <div className="flex gap-4 mb-6"><div className="w-16 h-16 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center shrink-0">{item.icon}</div><div><h3 className="text-lg font-bold text-gray-900">{item.title}</h3><p className="text-sm text-gray-500 mt-1">{item.merchant}</p></div></div>
+                <button onClick={() => { alert("交換しました！"); onClose(); }} className="w-full py-3.5 bg-indigo-600 text-white font-bold rounded-xl shadow-lg hover:bg-indigo-700 transition">{item.cost} TC で交換する</button>
+            </div>
+        );
+    }
+    function App() {
+        const [activeTab, setActiveTab] = useState('home');
+        const [modalType, setModalType] = useState(null);
+        const [selectedItem, setSelectedItem] = useState(null);
+        const [showNotifications, setShowNotifications] = useState(false);
+
+        useEffect(() => { if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js').catch(() => {}); } }, []);
+
+        const openModal = (type, item = null) => { setModalType(type); setSelectedItem(item); };
+        const closeModal = () => { setModalType(null); setSelectedItem(null); };
+        const unreadCount = NOTIFICATIONS.filter(n => !n.read).length;
+
+        return (
+            <div className="w-full max-w-md bg-white shadow-2xl min-h-screen relative flex flex-col sm:shadow-none">
+                <div className="px-6 pt-12 pb-4 bg-white border-b border-gray-50 flex justify-between items-center">
+                    <div><h1 className="text-xl font-bold text-gray-800">タイムバンク</h1><p className="text-xs text-green-600 font-bold">シェアオフィス</p></div>
+                    <div className="flex items-center gap-4">
+                        <button onClick={() => setShowNotifications(true)} className="relative">
+                            <Bell size={20} className="text-gray-600" />
+                            {unreadCount > 0 && <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-[8px] text-white font-bold rounded-full flex items-center justify-center">{unreadCount}</span>}
+                        </button>
+                        <div className="w-8 h-8 rounded-full bg-gray-200 overflow-hidden"><img src={MEMBER.avatar} /></div>
+                    </div>
+                </div>
+                <div className="flex-1 overflow-y-auto bg-gray-50/50 scrollbar-hide">
+                    {activeTab === 'home' && <HomeView onShowTasks={() => setActiveTab('tasks')} onShowLedger={() => setActiveTab('ledger')} onPostTask={() => openModal('post')} onScan={() => openModal('scan')} />}
+                    {activeTab === 'tasks' && <TasksView onTaskClick={(t) => openModal('taskDetail', t)} />}
+                    {activeTab === 'ledger' && <LedgerView />}
+                    {activeTab === 'rewards' && <RewardsView onRedeem={(item) => openModal('redeem', item)} />}
+                    {activeTab === 'profile' && <ProfileView onShowNotifications={() => setShowNotifications(true)} />}
+                </div>
+                <div className="h-20 bg-white border-t border-gray-100 flex justify-around items-center px-2">
+                    <NavButton icon={Search} label="探す" active={activeTab === 'tasks'} onClick={() => setActiveTab('tasks')} />
+                    <NavButton icon={History} label="履歴" active={activeTab === 'ledger'} onClick={() => setActiveTab('ledger')} />
+                    <NavButton icon={Home} label="ホーム" active={activeTab === 'home'} onClick={() => setActiveTab('home')} isMain />
+                    <NavButton icon={Gift} label="交換" active={activeTab === 'rewards'} onClick={() => setActiveTab('rewards')} />
+                    <NavButton icon={User} label="プロフィール" active={activeTab === 'profile'} onClick={() => setActiveTab('profile')} />
+                </div>
+                {showNotifications && (
+                    <div className="absolute inset-0 z-50 flex">
+                        <div className="flex-1 bg-black/20 backdrop-blur-sm" onClick={() => setShowNotifications(false)}></div>
+                        <div className="w-4/5 bg-white h-full shadow-2xl animate-fade-in flex flex-col">
+                            <div className="p-6 border-b border-gray-50 flex justify-between items-center bg-gray-50"><h3 className="font-bold text-lg text-gray-800">お知らせ</h3><button onClick={() => setShowNotifications(false)}><X size={20} className="text-gray-400" /></button></div>
+                            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                                {NOTIFICATIONS.map(n => (
+                                    <div key={n.id} className={`p-4 rounded-xl border ${n.read ? 'bg-white border-gray-100' : 'bg-indigo-50 border-indigo-100'}`}>
+                                        <div className="flex justify-between items-start mb-1">
+                                            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${n.type === 'wallet' ? 'bg-green-100 text-green-700' : n.type === 'task' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>{n.type}</span>
+                                            <span className="text-xs text-gray-400">{n.time}</span>
+                                        </div>
+                                        <h4 className="text-sm font-bold text-gray-800">{n.title}</h4>
+                                        <p className="text-xs text-gray-500 mt-0.5">{n.desc}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                )}
+                {modalType && (
+                    <div className="absolute inset-0 bg-black/60 z-50 flex items-end sm:items-center justify-center backdrop-blur-sm">
+                        {modalType === 'taskDetail' && <TaskDetailModal onClose={closeModal} task={selectedItem} />}
+                        {modalType === 'post' && <PostTaskModal onClose={closeModal} />}
+                        {modalType === 'scan' && <ScanModal onClose={closeModal} />}
+                        {modalType === 'redeem' && <RedeemModal onClose={closeModal} item={selectedItem} />}
+                    </div>
+                )}
+            </div>
+        );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+</script>
+</body>
+</html>
